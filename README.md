@@ -55,7 +55,7 @@ Average error in the 24-hour PM2.5 average (µg/m³), on days from 2024 to 2026 
 | Draw a straight line | 22.0 | 30.7 |
 | **Our model** | **7.9** | **11.7** |
 
-Estimates above the real 999 limit cannot be fully checked, because those readings were never recorded. All estimates are marked as estimates and do not replace the official AQI.
+Estimates above the real 999 limit cannot be fully checked, because the national data leaves those readings out. Delhi's pollution committee released its own readings for Diwali night 2026, and the few reported in the news are higher than our estimates. All estimates are marked as estimates and do not replace the official AQI.
 
 ## Data sources
 

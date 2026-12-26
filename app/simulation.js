@@ -1,6 +1,7 @@
 // Simulation tab. Part 1 replays a real night. Part 2 hides real readings, estimates them, then reveals them.
 {
-  const { $, el, h, hov, hide, runs, nice, mean, station, map, press } = APP;
+  const { $, el, h, hov, hide, runs, nice, mean, station, map, press, keepFocus } = APP;
+  const num = v => Math.round(v).toLocaleString('en');
   const hh = i => String(i % 24).padStart(2, '0') + ':00';
 
   // ---------- Part 1: replay ----------
@@ -44,15 +45,20 @@
       ($('others').checked ? R.m.filter(m => m.v[i] != null).map(m => `. ${m.n}: ${m.v[i]}`).join('') : ''));
     const over = R.r.filter(r => r.g[hour] === 'L').length, other = R.r.filter(r => !'.L'.includes(r.g[hour])).length;
     $('clock').textContent = hh(hour + R.h) + (hour + R.h >= 24 ? ', next day' : '');
-    $('rseen').textContent = Math.round(seen[hour]);
-    $('rest').textContent = Math.round(est[hour]);
-    $('rcount').textContent = `${over} of ${R.r.length} stations silent, probably over the limit. ${other} silent for other reasons.`;
+    $('rseen').textContent = num(seen[hour]);
+    $('rest').textContent = num(est[hour]);
+    const many = (k, one, more) => `${k} ${k === 1 ? one : more}`;
+    $('rcount').textContent = over + other === 0 ? `All ${R.r.length} stations are reporting.`
+      : (over ? `${over} of ${R.r.length} stations ${over === 1 ? 'is' : 'are'} silent and probably over the limit.` : `None of the ${R.r.length} stations is silent because of the limit.`) +
+        (other ? ` ${many(other, 'is silent for another reason', 'are silent for other reasons')}.` : '');
     const n = hour + 1;
     $('rsum').textContent = `Average of the ${n === 1 ? 'first hour' : `first ${n} hours`}: ${Math.round(mean(seen.slice(0, n)))} as reported, ${Math.round(mean(est.slice(0, n)))} with estimates.`;
     $('others').parentNode.hidden = $('osay').hidden = !R.m.length;
     $('osay').textContent = !$('others').checked ? '' : R.t === 'Winter smog'
       ? 'The US Embassy runs its own monitor in Delhi. Around noon, when up to 14 stations were silent, it reached about 1,000. Our line comes closer to it than the reported average does. The cheaper citizen sensor read much lower that day, so sensors like it cannot settle the question.'
-      : 'These monitors do not confirm our higher line on this night, so it may be too high. They cannot rule it out either. Each shows one spot, fireworks smoke differs from street to street, and cheap sensors can read low in very thick smoke.';
+      : 'These monitors read lower than our line on this night. Each shows one spot, fireworks smoke differs from street to street, and cheap sensors can read low in very thick smoke. ' + (R.d === '2026-11-08'
+        ? 'Readings that Delhi\'s pollution committee released later point the other way: at the 11 silent stations named in the news, they are even higher than our estimates.'
+        : 'So they neither confirm our estimates nor rule them out.');
     $('hour').value = hour;
     $('hour').setAttribute('aria-valuetext', $('clock').textContent);
   };
@@ -112,7 +118,7 @@
       el(M.g, 'circle', { cx, cy, r: 8, fill: k ? 'var(--over)' : 'var(--ink)', stroke: 'var(--land)', 'stroke-width': 2 });
       const q = el(M.g, 'circle', { cx, cy, r: 16, fill: 'transparent', class: 'dot', tabindex: 0, role: 'button', 'aria-label': station[t.s].n });
       hov(q, `${station[t.s].n}: ${k} hour${k === 1 ? '' : 's'} hidden at this limit`);
-      press(q, () => choose(t));
+      press(q, () => keepFocus($('tmap'), () => choose(t)));
     }
     const s = $('tline'); s.replaceChildren();
     const W = s.clientWidth, H = s.clientHeight, L = 42, R0 = 8, Y0 = 20, B = 26, w = (W - L - R0) / 24;
@@ -136,7 +142,10 @@
       for (const i of changed) el(s, 'circle', { cx: x(i), cy: y(V.best[i]), r: V.hidden.includes(i) ? 4 : 2.5, fill: 'var(--over)' });
     }
     runs(s, V.left, x, y, 'var(--ink)');
-    el(s, 'text', { x: W - R0, y: y(limit) - 6, 'text-anchor': 'end', 'font-weight': 600 }, `Limit ${limit}`);
+    // put the label on the side with fewer readings near the limit
+    const busy = a => a.reduce((q, i) => q + (V.hidden.includes(i) || Math.abs((V.left[i] ?? 0) - limit) < 90), 0);
+    const left = busy([18, 19, 20, 21, 22, 23]) > busy([0, 1, 2, 3, 4, 5]);
+    el(s, 'text', { x: left ? L + 4 : W - R0, y: y(limit) - 6, 'text-anchor': left ? 'start' : 'end', 'font-weight': 600, stroke: 'var(--bg)', 'stroke-width': 4, 'paint-order': 'stroke' }, `Limit ${limit}`);
     for (let i = 0; i < 24; i++) hov(el(s, 'rect', { x: L + i * w, y: Y0, width: w, height: H - Y0 - B, fill: 'transparent' }),
       `${hh(i)}: ` + (V.hidden.includes(i) ? 'hidden' : V.part.includes(i) ? `${round(V.left[i])} from the 15-minute readings left` : `${round(V.left[i])} µg/m³`) +
       (show > 0 && changed.includes(i) ? `. Model ${round(V.best[i])}, likely ${round(V.low[i])} to ${round(V.high[i])}` : '') +
@@ -148,7 +157,7 @@
     const rows = [['Average of the readings left', m.left, 'var(--out)']];
     if (n && show > 0) rows.push(['Straight line across the gap', m.line, 'var(--out)'], [`Our model, likely ${r(m.low)} to ${r(m.high)}`, m.best, 'var(--over)']);
     if (n && show > 1) rows.push(['Real average', m.truth, 'var(--dust)']);
-    const top = Math.max(m.truth, m.high || 0, m.line || 0, m.left || 0);
+    const top = Math.max(400, ...rows.map(q => q[1] || 0), n && show > 0 ? m.high : 0); // never hints at the real average before the reveal
     for (const [text, v, colour] of rows) {
       const b = h(box, 'div', null, 'bar'), off = v == null ? 0 : v - m.truth;
       h(b, 'em', text + (n && show > 1 && text !== 'Real average' && v != null ? ` (${Math.abs(off).toFixed(1)} too ${off < 0 ? 'low' : 'high'})` : ''));

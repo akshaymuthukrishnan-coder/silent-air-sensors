@@ -19,14 +19,26 @@ window.APP = (() => {
   const tip = $('tip');
   const hide = () => { tip.style.display = 'none'; };
   const hov = (e, text) => {
-    e.addEventListener('pointermove', v => {
+    const show = v => {
       tip.textContent = text;
       tip.style.display = 'block';
       const r = tip.getBoundingClientRect();
       tip.style.left = Math.max(6, Math.min(innerWidth - r.width - 6, v.clientX + 12)) + 'px';
       tip.style.top = Math.max(6, v.clientY - r.height - 12) + 'px';
-    });
-    e.addEventListener('pointerleave', hide);
+    };
+    e.addEventListener('pointermove', show);
+    e.addEventListener('click', show); // a tap on a phone
+    e.addEventListener('pointerleave', v => { if (v.pointerType !== 'touch') hide(); });
+    e.dataset.tip = '';
+  };
+  // On a phone the note stays until the next tap somewhere else, or until the page scrolls.
+  document.addEventListener('pointerdown', v => { if (!('tip' in (v.target.dataset || {}))) hide(); });
+  addEventListener('scroll', hide, { passive: true });
+  // Redrawing removes the button that has the keyboard focus. This puts the focus on its replacement.
+  const keepFocus = (box, draw) => {
+    const a = document.activeElement, label = box.contains(a) && (a.getAttribute('aria-label') || a.textContent);
+    draw();
+    if (label) [...box.querySelectorAll('[tabindex],button')].find(q => (q.getAttribute('aria-label') || q.textContent) === label)?.focus();
   };
   const line = (parent, pts, colour, more = {}) => el(parent, 'path', {
     d: pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(''),
@@ -74,5 +86,5 @@ window.APP = (() => {
     e.addEventListener('click', fn);
     e.addEventListener('keydown', v => { if (v.key === 'Enter' || v.key === ' ') { v.preventDefault(); fn(); } });
   };
-  return { $, el, h, hov, hide, line, runs, nice, mean, station, map, press };
+  return { $, el, h, hov, hide, line, runs, nice, mean, station, map, press, keepFocus };
 })();

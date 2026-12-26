@@ -2,6 +2,8 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Silent air sensors</title>
+<meta name="description" content="India's air sensors often stop reporting when pollution peaks. Replay real days, test a model that estimates the missing hours, and explore 250 stations in 23 cities.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23c2185b'/%3E%3Cpath d='M8 8l8 8m0-8l-8 8' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
 <meta name="claude:search" content="Demo of gaps in India's PM2.5 records. The Simulation tab replays bad-air nights in Delhi hour by hour, and lets you hide real readings above a limit, estimate them and reveal the error. The Dashboard tab maps stations, silent sensors, likely causes and averages, 2019 to 2026.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
@@ -35,6 +37,10 @@ td button{min-height:32px;border:0;padding:4px 0;text-align:left;background:none
 .top h1{font-size:20px;line-height:1.2;margin:0 0 12px;font-weight:800}
 .tabs{display:flex;gap:4px}.tabs button{border:0;border-radius:0;border-bottom:4px solid transparent;background:none;font-weight:600;padding:8px 14px}.tabs button[aria-selected=true]{border-color:var(--over)}
 .side{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:24px 32px}
+.replay{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr;gap:0 32px}.r-map{grid-column:1;grid-row:1/3}.r-now{grid-column:2}.r-line{grid-column:2}#rcount{min-height:3.1em}
+@media(max-width:850px){.replay{grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:16px}.replay>div{grid-column:1;grid-row:auto}.r-now{order:-1}.r-now .clock{font-size:30px;margin-bottom:8px}.r-now .pair{margin-bottom:8px}.r-now .pair b{font-size:36px}#rcount{margin:0}}
+.swipe{display:none}@media(max-width:600px){.swipe{display:block;font-size:14px;margin-bottom:6px}#date,#city{width:100%}.ctl.dash label{flex-basis:100%;max-width:none}.ctl.dash button{flex:1}}
+#loading{margin:0;padding-block:12px;font-weight:600}
 .clock{font-size:clamp(34px,5vw,48px);line-height:1;font-weight:800;margin:0 0 14px;font-variant-numeric:tabular-nums}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:12px}.pair b{display:block;font-size:44px;line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}.pair span{display:block;font-size:15px;line-height:1.35;border-top:4px solid;padding-top:6px}
 .run{display:flex;gap:16px;align-items:center;margin:14px 0}.run input{flex:1;accent-color:var(--over);min-height:44px}.run button{min-width:112px}
@@ -47,23 +53,25 @@ fieldset{border:0;padding:0;margin:0}legend{font-size:14px;font-weight:600;paddi
 <header class="band top"><h1>Silent air sensors</h1><div class="tabs" role="tablist" aria-label="Views">
 <button type="button" role="tab" id="tab-simulation" aria-controls="simulation" aria-selected="true">Simulation</button>
 <button type="button" role="tab" id="tab-dashboard" aria-controls="dashboard" aria-selected="false" tabindex="-1">Dashboard</button></div></header>
+<p id="loading" class="band" role="status">Loading the readings and the model (about 3 MB). This can take a few seconds on a phone.</p>
+<noscript><p class="band">This page needs JavaScript.</p></noscript>
 <main>
 <div id="simulation" role="tabpanel" aria-labelledby="tab-simulation">
 <section class="band haze"><h2 class="big">Watch the sensors go silent</h2>
-<p>This replays a real day or night. When the air is at its worst, many PM2.5 sensors stop reporting, so the reported city average comes out too low.</p>
+<p>PM2.5 is fine dust that reaches deep into the lungs. When the air is at its worst, many sensors that measure it stop reporting, so the reported city average comes out too low. This replays real days in Delhi, hour by hour.</p>
 <div class="ctl"><label for="episode">Event<select id="episode"></select></label></div>
 <div class="run"><button type="button" id="play" class="go">Play</button><input type="range" id="hour" min="0" max="23" value="0" aria-label="Hour of the replay"></div>
-<div class="side"><div><svg id="rmap" height="430" role="img" aria-label="Map of stations at the chosen hour"></svg>
+<div class="side replay"><div class="r-map"><svg id="rmap" height="430" role="img" aria-label="Map of stations at the chosen hour"></svg>
 <div class="key" id="rkey"></div></div>
-<div><p class="clock" id="clock"></p>
+<div class="r-now"><p class="clock" id="clock"></p>
 <div class="pair"><div><b id="rseen"></b><span style="border-color:var(--ink)">City average as reported, µg/m³</span></div><div><b id="rest"></b><span style="border-color:var(--over)">With our estimates for silent sensors</span></div></div>
-<p id="rcount" style="min-height:3.1em"></p>
-<svg id="rline" height="230" role="img" aria-label="City average by hour, as reported and with estimates"></svg>
+<p id="rcount"></p></div>
+<div class="r-line"><svg id="rline" height="230" role="img" aria-label="City average by hour, as reported and with estimates"></svg>
 <p id="rsum" style="margin-top:8px"></p>
 <label style="display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600"><input type="checkbox" id="others" checked style="width:20px;height:20px;accent-color:var(--dust)">Show monitors the pollution board does not run</label>
 <div class="key" id="okey"><span><i style="background:var(--ink)"></i>As reported</span><span><i style="background:var(--over)"></i>With our estimates</span><span><i style="background:var(--dust)"></i>US Embassy (solid) and citizen sensors (dashed)</span></div>
 <p id="osay" style="min-height:6.2em"></p></div></div>
-<p class="s" style="font-size:15px;margin-top:14px">The true values of these silent hours were never recorded, so this estimate cannot be fully checked. The other monitors are scaled to the usual city average, so that they can be compared. These events were worked out in advance with the same model. The test below uses hours where we do know the answer.</p></section>
+<p class="s" style="font-size:15px;margin-top:14px">The national data has no values for these silent hours, so these estimates cannot be fully checked. The other monitors are scaled to the usual city average, so that they can be compared. These events were worked out in advance with the same model. The test below uses hours where we do know the answer.</p></section>
 <section class="band"><h2 class="big">Test the model yourself</h2>
 <p>Pick a day when the sensor really worked. Set a limit and we hide every reading above it, as a limited sensor would. The model then runs in your browser and estimates the hidden hours with a likely range. Finally, you reveal the real readings.</p>
 <div class="ctl"><label for="tcity">City<select id="tcity"></select></label><label for="tdate">Date<select id="tdate"></select></label><label for="tstation">Station<select id="tstation"></select></label><button type="button" id="trandom">Random day</button></div>
@@ -77,18 +85,18 @@ fieldset{border:0;padding:0;margin:0}legend{font-size:14px;font-weight:600;paddi
 <div class="key"><span><i style="background:var(--over)"></i>Has hidden hours</span><span><i style="background:var(--ink)"></i>Has none at this limit</span></div></div></div></section>
 <section class="band haze"><h2>How it does over all the test days</h2>
 <p>The model learned from 2019 to 2023 only. These are all the test days from 2024 to 2026. Errors are in the 24-hour average, in µg/m³.</p>
-<div class="scroll" tabindex="0"><table><thead><tr><th>Sensor limit</th><th>Station-days</th><th>Error, gap ignored</th><th>Error, straight line</th><th>Error, our model</th><th>Model too low by</th><th>Real average inside range</th><th>Worse than ignoring</th><th>Worse than a line</th></tr></thead><tbody id="scores"></tbody></table></div>
+<p class="swipe">Swipe the table sideways to see every column.</p><div class="scroll" tabindex="0"><table><thead><tr><th>Sensor limit</th><th>Station-days</th><th>Error, gap ignored</th><th>Error, straight line</th><th>Error, our model</th><th>Model too low by</th><th>Real average inside range</th><th>Worse than ignoring</th><th>Worse than a line</th></tr></thead><tbody id="scores"></tbody></table></div>
 <div class="nums" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))"><div><b>97%</b><span>of truly severe days are shown as severe with the model. Without it, 69%.</span></div><div><b>92%</b><span>of all days get the right air quality category. Without the model, 72%.</span></div><div><b>3%</b><span>of milder days are wrongly shown as severe. Without the model, none.</span></div></div>
 <p class="s" style="font-size:15px;margin-top:12px">These three use a limit of 400 and India's PM2.5 category limits on midnight-to-midnight averages, so they are not the official AQI.</p>
 <ul style="margin-top:18px"><li>The model still comes out a little too low, by about 2 to 4 on average.</li>
 <li>The likely range is meant to hold the real average on 8 days in 10. It comes close at 400 and 500, but it is too narrow at higher limits.</li>
 <li>On ordinary days, where a gap has nothing to do with the limit, a straight line is slightly better. Its average error is 0.5 and the model's is 0.6, when the air averages about 45.</li>
 <li>Some days come out worse than the simple methods. They are counted in the table, and the random button can land on them.</li>
-<li>Real readings above 999 are never published. We can test the model below 999, but not above it.</li></ul></section>
-<section class="band"><h2>Do other monitors agree with us above 999?</h2>
-<p>We compared Delhi's average with monitors that the pollution board does not run, at hours when at least five stations were silent and probably over the limit.</p>
+<li>The national data leaves out readings above 999, so we can test the model fully only below that. Delhi's pollution committee released its own readings for Diwali night 2026. The next section compares some of them.</li></ul></section>
+<section class="band"><h2>Do other readings agree with us above 999?</h2>
+<p>We compared our Delhi estimates with monitors that the pollution board does not run, at hours when at least five stations were silent and probably over the limit. For Diwali 2026, we could also use readings that Delhi's own pollution committee released later.</p>
 <div class="two"><div><h3>Winter smog: yes, mostly</h3><p>On three smoggy days in 2019, 2020 and 2024, the US Embassy monitor kept reporting for 13 such hours. Our average was about 67 µg/m³ away from it. The reported average was about 131 away.</p></div>
-<div><h3>Diwali nights: not confirmed</h3><p>On Diwali nights the other monitors read lower than our estimates, and often close to the reported average. Our estimates for those nights may be too high. These monitors are few, and some also lost readings that night.</p></div></div></section>
+<div><h3>Diwali nights: the evidence is mixed</h3><p>The few other monitors read lower than our estimates. But for Diwali 2026, the released readings are much higher than ours. Newspapers gave the station and hour for 11 of them, each the highest at its station. They average 2,666, and our estimates for those hours average 1,299.</p><p>Over the full 24 hours at RK Puram, the national data gives 299, our estimates give 750, and <a href="https://www.yahoo.com/news/world/articles/delhi-pollution-data-during-diwali-090201639.html">BBC Verify</a> worked out about 945 from the released readings. Values that high are beyond the range the sensors are calibrated for, so they are uncertain too.</p></div></div></section>
 </div>
 <div id="dashboard" role="tabpanel" aria-labelledby="tab-dashboard" hidden>
 <section class="band haze"><div class="two"><div>
@@ -98,7 +106,7 @@ fieldset{border:0;padding:0;margin:0}legend{font-size:14px;font-weight:600;paddi
 </div><div><h3>Chance of going silent in the next 15 minutes</h3><p class="s" style="font-size:14px;margin:0">By the sensor's latest PM2.5 reading, µg/m³</p><svg id="haz" height="300" role="img" aria-label="Line chart. PM2.5 sensor alone rises from 1.0% to 11.9%. Whole station stays between 0.9% and 2.2%."></svg></div></div></section>
 <section class="band">
 <h2>Explore a pollution episode</h2><p class="s">Each date has at least one hour that was probably lost above the 999 limit.</p>
-<div class="ctl"><label for="city">City<select id="city"></select></label><label for="date">Date<select id="date"></select></label><button id="prev" type="button">Earlier</button><button id="next" type="button">Later</button></div>
+<div class="ctl dash"><label for="city">City<select id="city"></select></label><label for="date">Date<select id="date"></select></label><button id="prev" type="button">Earlier</button><button id="next" type="button">Later</button></div>
 <p id="sum" aria-live="polite">Loading station records…</p>
 <div class="two"><div><svg id="map" height="430" role="group" aria-label="Map of stations"></svg>
 <div class="key"><span><i style="background:var(--over)"></i>Probably over the limit</span><span><i style="background:var(--dust)"></i>Other gap</span><span><i style="background:var(--ink)"></i>No gap</span><span><i style="border:2px solid var(--out)"></i>No data</span></div></div>
@@ -109,15 +117,15 @@ fieldset{border:0;padding:0;margin:0}legend{font-size:14px;font-weight:600;paddi
 </section>
 <section class="band haze"><div class="two"><div><h2>The 999 limit explains only part of the silence</h2><p>Above 600 µg/m³, most gaps look like the limit. Between 400 and 600, most do not: only the PM2.5 sensor stopped, and the readings around the gap showed no sign of the limit. That remaining rise is 1.8 times normal, even without Diwali.</p>
 <h3>What we know about the unexplained ones</h3><ul><li>There are 233, and about 104 would be normal. Diwali nights hold 53 of the 129 extra ones.</li>
-<li>Our rule misses some gaps that really are over the limit. Tests with artificial limits suggest about 22 to 29 here.</li>
+<li>Our rule misses some gaps that really are over the limit. Tests with artificial limits suggest about 22 to 29 here, but it may miss more. On Diwali night 2026 it marked only 81 of 135 silent station-hours at the pollution committee's own stations as over the limit, while <a href="https://dailypioneer.com/india/delhis-missing-diwali-data-shows-pm25-at-3744-over-60-times-the-limit">news reports</a> say that all the missing readings were above 1,000.</li>
 <li>Without Diwali, they become more common as the sensor's own reading rises: about normal below 300, and 2.5 to 3 times normal above 500.</li>
 <li>Humidity and PM10 do not show a clear pattern.</li>
 <li>Stations run by IITM show no rise (0.9 times normal). Those run by CPCB, DPCC and UPPCB show 1.7 to 2.1 times. The way each network runs its instruments or checks its data may matter, but we cannot prove it from public data.</li></ul></div>
 <div id="why"></div></div></section>
 <section class="band"><div class="two"><div><h2>The pattern holds outside Delhi</h2><p>Bars show how many times more often than normal a PM2.5 sensor went silent. Thin lines show the 95% range. Outside Delhi, the top group has only 53 dropouts, or 17 without Diwali.</p><svg id="reg" height="300" role="img" aria-label="Dropout rates in Delhi and outside Delhi"></svg></div>
-<div><h2>Using the likely cause improves the correction</h2><p>We hid every reading above 400 µg/m³ and tried to recover the 24-hour average on 2,418 station-days in 2024 to 2026. Bars show the average error in µg/m³.</p><div class="means" id="fix"></div><p class="s" style="font-size:15px">The demo model learned from over-limit gaps and ordinary gaps together. Its averages were too low by about 3, both at this limit and at 600. The station averages above use a simpler rule.</p></div></div></section>
+<div><h2>Using the likely cause improves the correction</h2><p>We hid every reading above 400 µg/m³ and tried to recover the 24-hour average on 2,418 station-days in 2024 to 2026. Bars show the average error in µg/m³.</p><div class="means" id="fix"></div><p class="s" style="font-size:15px">The demo model was tested on 2,388 of these days, where the next best model has an error of 12.7. It learned from over-limit gaps and ordinary gaps together. Its averages were too low by about 3, both at this limit and at 600. The station averages above use a simpler rule.</p></div></div></section>
 <section class="band"><h2>The rules we chose matter, but the main result holds</h2><p>A gap is labelled "over the limit" when a reading beside it is at least 800 µg/m³. This table shows what happens with other cut-offs.</p>
-<div class="scroll" tabindex="0"><table><thead><tr><th>Cut-off</th><th>Dropouts at 400–600 due to the limit</th><th>Unexplained rise at 400–600</th><th>Hidden hours found</th><th>Labels correct</th><th>Error after correction</th></tr></thead><tbody id="sens"></tbody></table></div>
+<p class="swipe">Swipe the table sideways to see every column.</p><div class="scroll" tabindex="0"><table><thead><tr><th>Cut-off</th><th>Dropouts at 400–600 due to the limit</th><th>Unexplained rise at 400–600</th><th>Hidden hours found</th><th>Labels correct</th><th>Error after correction</th></tr></thead><tbody id="sens"></tbody></table></div>
 <p class="s" style="font-size:15px;margin-top:12px">The unexplained rise leaves out Diwali. It stays above normal at every cut-off. Lower cut-offs find more hidden hours, but more of their labels are wrong.</p></section>
 <section class="band haze"><h2>What to keep in mind</h2><ul>
 <li>Lost hours above the limit are rare: about 1,172 out of 11.3 million station-hours, on 96 dates. Two thirds are in Delhi. They matter for warnings on the worst days, not for yearly averages.</li>
@@ -140,6 +148,7 @@ fieldset{border:0;padding:0;margin:0}legend{font-size:14px;font-weight:600;paddi
 <script src="engine.js"></script>
 <script src="simulation.js"></script>
 <script src="dashboard.js"></script>
+<script>document.getElementById('loading').remove();</script>
 <script>
 {
   const names = ['simulation', 'dashboard'], tab = n => document.getElementById('tab-' + n);

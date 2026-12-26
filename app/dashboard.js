@@ -1,6 +1,6 @@
 // Dashboard tab. The fixed numbers come from analyse_gaps.py, compare_methods.py and sensitivity.py.
 {
-const {$,el,h,hov,hide,line,nice}=APP;
+const {$,el,h,hov,hide,line,nice,keepFocus}=APP;
 const HZ=[[1.00,1.29],[1.02,1.31],[1.20,1.01],[1.49,.89],[1.78,.89],[2.10,.89],[2.66,1.09],[3.93,1.41],[4.90,1.19],[11.87,2.15]];
 const drawHaz=()=>{const s=$('haz');s.replaceChildren();const W=s.clientWidth,H=300,L=36,R=14,T=16,B=30,x=i=>L+(i+.5)*(W-L-R)/10,y=v=>H-B-v/12*(H-T-B);
  for(const v of[0,4,8,12]){el(s,'line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'currentColor','stroke-opacity':.22});el(s,'text',{x:L-6,y:y(v)+4,'text-anchor':'end',class:'s'},v+'%')}
@@ -41,7 +41,7 @@ const drawDay=()=>{const s=$('day');s.replaceChildren();const r=cur.find(q=>q.s=
  $('sname').textContent=P.by[sel].n;$('trust').textContent={high:'High trust',medium:'Medium trust',low:'Low trust','no estimate':'No estimate'}[r.t];$('sinfo').textContent=`${nR(r)} of 24 hours reported. Line: this station. Dotted: other stations. Rings: estimates.`;
  bars($('means'),[['24-hour average as reported',r.m[0],'var(--ink)'],['With gaps filled from nearby hours',r.m[1],'var(--dust)'],['With over-limit hours counted as 1,000',r.m[2],'var(--over)']],Math.max(...r.m,1))};
 const table=()=>{const b=$('rows');b.replaceChildren();for(const r of cur){const t=h(b,'tr',null,r.s==sel?'on':'');const q=h(h(t,'td'),'button',P.by[r.s].n);q.type='button';q.onclick=()=>pick(r.s);for(const v of[nR(r),nL(r),r.m[0]??'–',r.m[2]??'–'])h(t,'td',v)}};
-const pick=s=>{sel=s;hide();drawMap();drawDay();table()};
+const pick=s=>{sel=s;hide();keepFocus($('map'),drawMap);drawDay();keepFocus($('rows'),table)};
 const load=()=>{const c=$('city').value,d=$('date').value;cur=E.filter(r=>r.c==c&&r.d==d).sort((a,b)=>nL(b)-nL(a)||(b.m[2]??0)-(a.m[2]??0));const o=$('date').options,i=$('date').selectedIndex;$('next').disabled=i<=0;$('prev').disabled=i>=o.length-1;
  const n=cur.filter(r=>nL(r)).length,t=cur.reduce((a,r)=>a+nL(r),0);$('sum').textContent=`${c}, ${nice(d)}: ${n} of ${cur.length} stations probably lost readings above the limit, for ${t} station-hour${t==1?'':'s'} in total.`;pick((cur.find(r=>nL(r)&&r.m[0]!=null&&r.m[2]!=null)||cur[0]).s)};
 const dates=()=>{const m=new Map;for(const r of E)if(r.c==$('city').value)m.set(r.d,(m.get(r.d)||0)+(nL(r)>0));const s=$('date');s.replaceChildren();for(const[d,n]of[...m].sort((a,b)=>a[0]<b[0]?1:-1)){const o=h(s,'option',`${nice(d)} (${n} station${n==1?'':'s'})`);o.value=d}let b=0,bi=0;[...m].sort((a,b)=>a[0]<b[0]?1:-1).forEach((q,i)=>{if(q[1]>b){b=q[1];bi=i}});s.selectedIndex=bi;load()};
