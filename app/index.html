@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Silent air sensors</title>
+<meta name="claude:search" content="Demo of gaps in India's PM2.5 records. The Simulation tab replays bad-air nights in Delhi hour by hour, and lets you hide real readings above a limit, estimate them and reveal the error. The Dashboard tab maps stations, silent sensors, likely causes and averages, 2019 to 2026.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17181a);--ink:light-dark(#1b1d1f,#f1f1ee);--soft:light-dark(#565b61,#b3b7bc);--line:light-dark(#d9dbdd,#3a3d41);--haze:light-dark(#f0c544,#3b300f);--haze-soft:light-dark(#4d400f,#dccf9f);--over:light-dark(#c2185b,#ef5b93);--dust:light-dark(#2a78d6,#3f8ae6);--out:light-dark(#8a8f98,#b4b8be);--land:light-dark(#f4f4f2,#212326);--h0:light-dark(#fbf3d3,#3d3725);--h1:light-dark(#f5dc84,#5f5122);--h2:light-dark(#e5b52c,#8a7019);--h3:light-dark(#b98710,#b8942a);--h4:light-dark(#805a08,#dcb94c);--h5:light-dark(#432f05,#f7e3a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(16px,calc((100% - 1200px)/2))}
+.haze{background:var(--haze)}.haze .s{color:var(--haze-soft)}
+.big{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 14px;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(23px,3vw,30px);line-height:1.15;margin:0 0 8px;font-weight:800}h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}.s{color:var(--soft)}small{font-size:14px;color:var(--soft)}a{color:inherit}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:32px}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}.nums b{display:block;font-size:44px;line-height:1;font-weight:800}
+.nums span{font-size:15px;line-height:1.35;display:block;margin-top:6px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:18px 0}.ctl label{font-size:14px;font-weight:600;display:grid;gap:4px;flex:1 1 200px;max-width:380px}
+select,button{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:6px 12px}
+button{cursor:pointer}button:disabled{opacity:.4;cursor:default}:focus-visible{outline:3px solid var(--dust);outline-offset:2px}
+svg{display:block;width:100%;overflow:visible}svg text{fill:var(--ink);font:13px Overpass,system-ui,sans-serif}svg text.s{fill:var(--soft)}.haze svg text.s{fill:var(--haze-soft)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:8px 0}.key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.means{display:grid;gap:10px;margin:12px 0}.bar{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:0 10px;align-items:center;font-size:15px}.bar em{font-style:normal;grid-column:1/-1}.bar div{height:14px;border-radius:0 4px 4px 0;background:var(--ink)}.bar b{font-size:18px;line-height:1.1}.bar .cat{grid-column:1/-1;margin-top:-4px}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:1px 8px;font-size:14px;font-weight:600}
+.scroll{overflow:auto;max-height:420px;border-block:1px solid var(--line)}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:right;padding:8px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}th{font-size:13px;line-height:1.25;vertical-align:bottom}
+td button{min-height:32px;border:0;padding:4px 0;text-align:left;background:none;text-decoration:underline;font-size:15px}tr.on{background:var(--land)}
+.stack{display:flex;gap:2px;height:34px;margin:6px 0 4px}.stack div{color:#fff;font-size:14px;font-weight:600;display:grid;place-items:center}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.35;padding:6px 10px;border-radius:5px;max-width:240px;z-index:9;display:none}
+.dot{cursor:pointer}ul{padding-left:20px;max-width:75ch}li{margin-bottom:8px}
+@media(max-width:600px){table{font-size:13px}td button{font-size:14px}th,td{padding:8px 4px}.nums b{font-size:36px}}
+[hidden]{display:none!important}
+.top{padding-block:14px 0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 28px;align-items:end;justify-content:space-between}
+.top h1{font-size:20px;line-height:1.2;margin:0 0 12px;font-weight:800}
+.tabs{display:flex;gap:4px}.tabs button{border:0;border-radius:0;border-bottom:4px solid transparent;background:none;font-weight:600;padding:8px 14px}.tabs button[aria-selected=true]{border-color:var(--over)}
+.side{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:24px 32px}
+.clock{font-size:clamp(34px,5vw,48px);line-height:1;font-weight:800;margin:0 0 14px;font-variant-numeric:tabular-nums}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:12px}.pair b{display:block;font-size:44px;line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}.pair span{display:block;font-size:15px;line-height:1.35;border-top:4px solid;padding-top:6px}
+.run{display:flex;gap:16px;align-items:center;margin:14px 0}.run input{flex:1;accent-color:var(--over);min-height:44px}.run button{min-width:112px}
+.go{background:var(--over);color:light-dark(#fff,#17181a);border-color:transparent;font-weight:600}
+fieldset{border:0;padding:0;margin:0}legend{font-size:14px;font-weight:600;padding:0;margin-bottom:4px}
+#tbars{min-height:176px;align-content:start}#tsay{min-height:4.6em}
+.lim{max-width:640px}.lim label{font-size:14px;font-weight:600}.lim label b{font-size:22px;font-variant-numeric:tabular-nums}.lim input{width:100%;accent-color:var(--over);min-height:44px;display:block}
+.bar .track{position:relative;background:none!important;height:14px}.track i{display:block;height:14px;border-radius:0 4px 4px 0}.track u{position:absolute;top:-4px;height:22px;border:2px solid var(--ink);border-radius:3px}
+</style></head><body>
+<header class="band top"><h1>Silent air sensors</h1><div class="tabs" role="tablist" aria-label="Views">
+<button type="button" role="tab" id="tab-simulation" aria-controls="simulation" aria-selected="true">Simulation</button>
+<button type="button" role="tab" id="tab-dashboard" aria-controls="dashboard" aria-selected="false" tabindex="-1">Dashboard</button></div></header>
+<main>
+<div id="simulation" role="tabpanel" aria-labelledby="tab-simulation">
+<section class="band haze"><h2 class="big">Watch the sensors go silent</h2>
+<p>This replays a real day or night. When the air is at its worst, many PM2.5 sensors stop reporting, so the reported city average comes out too low.</p>
+<div class="ctl"><label for="episode">Event<select id="episode"></select></label></div>
+<div class="run"><button type="button" id="play" class="go">Play</button><input type="range" id="hour" min="0" max="23" value="0" aria-label="Hour of the replay"></div>
+<div class="side"><div><svg id="rmap" height="430" role="img" aria-label="Map of stations at the chosen hour"></svg>
+<div class="key" id="rkey"></div></div>
+<div><p class="clock" id="clock"></p>
+<div class="pair"><div><b id="rseen"></b><span style="border-color:var(--ink)">City average as reported, µg/m³</span></div><div><b id="rest"></b><span style="border-color:var(--over)">With our estimates for silent sensors</span></div></div>
+<p id="rcount" style="min-height:3.1em"></p>
+<svg id="rline" height="230" role="img" aria-label="City average by hour, as reported and with estimates"></svg>
+<p id="rsum" style="margin-top:8px"></p>
+<label style="display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600"><input type="checkbox" id="others" checked style="width:20px;height:20px;accent-color:var(--dust)">Show monitors the pollution board does not run</label>
+<div class="key" id="okey"><span><i style="background:var(--ink)"></i>As reported</span><span><i style="background:var(--over)"></i>With our estimates</span><span><i style="background:var(--dust)"></i>US Embassy (solid) and citizen sensors (dashed)</span></div>
+<p id="osay" style="min-height:6.2em"></p></div></div>
+<p class="s" style="font-size:15px;margin-top:14px">The true values of these silent hours were never recorded, so this estimate cannot be fully checked. The other monitors are scaled to the usual city average, so that they can be compared. These events were worked out in advance with the same model. The test below uses hours where we do know the answer.</p></section>
+<section class="band"><h2 class="big">Test the model yourself</h2>
+<p>Pick a day when the sensor really worked. Set a limit and we hide every reading above it, as a limited sensor would. The model then runs in your browser and estimates the hidden hours with a likely range. Finally, you reveal the real readings.</p>
+<div class="ctl"><label for="tcity">City<select id="tcity"></select></label><label for="tdate">Date<select id="tdate"></select></label><label for="tstation">Station<select id="tstation"></select></label><button type="button" id="trandom">Random day</button></div>
+<div class="lim"><label for="limit">Sensor limit: <b id="limitnow">400</b> µg/m³</label><input type="range" id="limit" min="400" max="800" step="10" value="400"></div>
+<div class="side" style="margin-top:24px"><div><h3 id="tname"></h3><svg id="tline" height="320" role="img" aria-label="Hourly PM2.5 at the chosen station, with hidden hours shaded"></svg>
+<div class="key"><span><i style="background:var(--ink)"></i>Readings left</span><span><i style="background:var(--over)"></i>Model estimate</span><span><i style="background:var(--over);opacity:.35"></i>Likely range</span><span><i style="background:var(--dust)"></i>Real readings</span></div>
+<p style="margin-top:16px"><button type="button" id="tnext" class="go"></button></p>
+<p id="tsay" aria-live="polite"></p></div>
+<div><h3>24-hour average, µg/m³</h3><div class="means" id="tbars"></div><p id="tally" style="font-weight:600"></p>
+<svg id="tmap" height="300" role="group" aria-label="Map of stations on this date"></svg>
+<div class="key"><span><i style="background:var(--over)"></i>Has hidden hours</span><span><i style="background:var(--ink)"></i>Has none at this limit</span></div></div></div></section>
+<section class="band haze"><h2>How it does over all the test days</h2>
+<p>The model learned from 2019 to 2023 only. These are all the test days from 2024 to 2026. Errors are in the 24-hour average, in µg/m³.</p>
+<div class="scroll" tabindex="0"><table><thead><tr><th>Sensor limit</th><th>Station-days</th><th>Error, gap ignored</th><th>Error, straight line</th><th>Error, our model</th><th>Model too low by</th><th>Real average inside range</th><th>Worse than ignoring</th><th>Worse than a line</th></tr></thead><tbody id="scores"></tbody></table></div>
+<div class="nums" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))"><div><b>97%</b><span>of truly severe days are shown as severe with the model. Without it, 69%.</span></div><div><b>92%</b><span>of all days get the right air quality category. Without the model, 72%.</span></div><div><b>3%</b><span>of milder days are wrongly shown as severe. Without the model, none.</span></div></div>
+<p class="s" style="font-size:15px;margin-top:12px">These three use a limit of 400 and India's PM2.5 category limits on midnight-to-midnight averages, so they are not the official AQI.</p>
+<ul style="margin-top:18px"><li>The model still comes out a little too low, by about 2 to 4 on average.</li>
+<li>The likely range is meant to hold the real average on 8 days in 10. It comes close at 400 and 500, but it is too narrow at higher limits.</li>
+<li>On ordinary days, where a gap has nothing to do with the limit, a straight line is slightly better. Its average error is 0.5 and the model's is 0.6, when the air averages about 45.</li>
+<li>Some days come out worse than the simple methods. They are counted in the table, and the random button can land on them.</li>
+<li>Real readings above 999 are never published. We can test the model below 999, but not above it.</li></ul></section>
+<section class="band"><h2>Do other monitors agree with us above 999?</h2>
+<p>We compared Delhi's average with monitors that the pollution board does not run, at hours when at least five stations were silent and probably over the limit.</p>
+<div class="two"><div><h3>Winter smog: yes, mostly</h3><p>On three smoggy days in 2019, 2020 and 2024, the US Embassy monitor kept reporting for 13 such hours. Our average was about 67 µg/m³ away from it. The reported average was about 131 away.</p></div>
+<div><h3>Diwali nights: not confirmed</h3><p>On Diwali nights the other monitors read lower than our estimates, and often close to the reported average. Our estimates for those nights may be too high. These monitors are few, and some also lost readings that night.</p></div></div></section>
+</div>
+<div id="dashboard" role="tabpanel" aria-labelledby="tab-dashboard" hidden>
+<section class="band haze"><div class="two"><div>
+<h2 class="big">India's air sensors go silent when pollution peaks</h2>
+<p>We checked eight years of readings from 250 government stations in 23 cities. The nearer a PM2.5 sensor gets to 999 µg/m³, the more likely it is to stop reporting, while other sensors at the same station carry on.</p>
+<div class="nums"><div><b>8.6×</b><span>normal dropout rate when the rest of the city is above 600 µg/m³</span></div><div><b>6.5×</b><span>the same measure outside Delhi. It is 4.4× without Diwali.</span></div></div>
+</div><div><h3>Chance of going silent in the next 15 minutes</h3><p class="s" style="font-size:14px;margin:0">By the sensor's latest PM2.5 reading, µg/m³</p><svg id="haz" height="300" role="img" aria-label="Line chart. PM2.5 sensor alone rises from 1.0% to 11.9%. Whole station stays between 0.9% and 2.2%."></svg></div></div></section>
+<section class="band">
+<h2>Explore a pollution episode</h2><p class="s">Each date has at least one hour that was probably lost above the 999 limit.</p>
+<div class="ctl"><label for="city">City<select id="city"></select></label><label for="date">Date<select id="date"></select></label><button id="prev" type="button">Earlier</button><button id="next" type="button">Later</button></div>
+<p id="sum" aria-live="polite">Loading station records…</p>
+<div class="two"><div><svg id="map" height="430" role="group" aria-label="Map of stations"></svg>
+<div class="key"><span><i style="background:var(--over)"></i>Probably over the limit</span><span><i style="background:var(--dust)"></i>Other gap</span><span><i style="background:var(--ink)"></i>No gap</span><span><i style="border:2px solid var(--out)"></i>No data</span></div></div>
+<div id="one"><h3 id="sname"></h3><p style="margin:0"><span class="tag" id="trust"></span> <small id="sinfo"></small></p><svg id="day" height="270" role="img" aria-label="Hourly PM2.5 at the selected station"></svg>
+<div class="key"><span><i style="background:var(--over)"></i>Over the limit</span><span><i style="background:var(--dust)"></i>PM2.5 only</span><span><i style="background:var(--out)"></i>Whole station</span></div>
+<div class="means" id="means"></div></div></div>
+<h3 style="margin-top:26px">All stations on this date</h3><div class="scroll" tabindex="0"><table><thead><tr><th>Station</th><th>Hours reported</th><th>Over limit</th><th>Average as reported</th><th>Average, corrected</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+<section class="band haze"><div class="two"><div><h2>The 999 limit explains only part of the silence</h2><p>Above 600 µg/m³, most gaps look like the limit. Between 400 and 600, most do not: only the PM2.5 sensor stopped, and the readings around the gap showed no sign of the limit. That remaining rise is 1.8 times normal, even without Diwali.</p>
+<h3>What we know about the unexplained ones</h3><ul><li>There are 233, and about 104 would be normal. Diwali nights hold 53 of the 129 extra ones.</li>
+<li>Our rule misses some gaps that really are over the limit. Tests with artificial limits suggest about 22 to 29 here.</li>
+<li>Without Diwali, they become more common as the sensor's own reading rises: about normal below 300, and 2.5 to 3 times normal above 500.</li>
+<li>Humidity and PM10 do not show a clear pattern.</li>
+<li>Stations run by IITM show no rise (0.9 times normal). Those run by CPCB, DPCC and UPPCB show 1.7 to 2.1 times. The way each network runs its instruments or checks its data may matter, but we cannot prove it from public data.</li></ul></div>
+<div id="why"></div></div></section>
+<section class="band"><div class="two"><div><h2>The pattern holds outside Delhi</h2><p>Bars show how many times more often than normal a PM2.5 sensor went silent. Thin lines show the 95% range. Outside Delhi, the top group has only 53 dropouts, or 17 without Diwali.</p><svg id="reg" height="300" role="img" aria-label="Dropout rates in Delhi and outside Delhi"></svg></div>
+<div><h2>Using the likely cause improves the correction</h2><p>We hid every reading above 400 µg/m³ and tried to recover the 24-hour average on 2,418 station-days in 2024 to 2026. Bars show the average error in µg/m³.</p><div class="means" id="fix"></div><p class="s" style="font-size:15px">The demo model learned from over-limit gaps and ordinary gaps together. Its averages were too low by about 3, both at this limit and at 600. The station averages above use a simpler rule.</p></div></div></section>
+<section class="band"><h2>The rules we chose matter, but the main result holds</h2><p>A gap is labelled "over the limit" when a reading beside it is at least 800 µg/m³. This table shows what happens with other cut-offs.</p>
+<div class="scroll" tabindex="0"><table><thead><tr><th>Cut-off</th><th>Dropouts at 400–600 due to the limit</th><th>Unexplained rise at 400–600</th><th>Hidden hours found</th><th>Labels correct</th><th>Error after correction</th></tr></thead><tbody id="sens"></tbody></table></div>
+<p class="s" style="font-size:15px;margin-top:12px">The unexplained rise leaves out Diwali. It stays above normal at every cut-off. Lower cut-offs find more hidden hours, but more of their labels are wrong.</p></section>
+<section class="band haze"><h2>What to keep in mind</h2><ul>
+<li>Lost hours above the limit are rare: about 1,172 out of 11.3 million station-hours, on 96 dates. Two thirds are in Delhi. They matter for warnings on the worst days, not for yearly averages.</li>
+<li>Causes are inferred from the pattern of gaps. The data does not show anyone's intent.</li>
+<li>The corrected average counts each over-limit hour as 1,000 µg/m³, so the true value may be higher. Gaps longer than 12 hours are not estimated.</li>
+<li>Averages here cover midnight to midnight. They are not the official AQI, which uses a rolling 24 hours.</li>
+<li>District lines are from the 2011 census. A few stations have no published location and appear only in the table.</li></ul>
+<p class="s" style="font-size:14px">Readings: Central Pollution Control Board, compiled in <a href="https://github.com/Vonter/india-cpcb-aqi">india-cpcb-aqi</a> (ODbL 1.0). Station locations: <a href="https://github.com/xKDR/Air-Quality-Database">India Air Quality Database, XKDR Forum</a> (CC BY 4.0). District lines: <a href="https://github.com/datameet/maps">DataMeet India community</a> (CC BY 4.0). US Embassy and citizen sensor readings: <a href="https://openaq.org">OpenAQ</a> (AirNow and AirGradient).</p></section>
+</div>
+</main>
+<div id="tip" role="status"></div>
+<script src="data/places.js"></script>
+<script src="data/episodes.js"></script>
+<script src="data/tests.js"></script>
+<script src="data/scores.js"></script>
+<script src="data/readings.js"></script>
+<script src="data/model.js"></script>
+<script src="data/replays.js"></script>
+<script src="common.js"></script>
+<script src="engine.js"></script>
+<script src="simulation.js"></script>
+<script src="dashboard.js"></script>
+<script>
+{
+  const names = ['simulation', 'dashboard'], tab = n => document.getElementById('tab-' + n);
+  let open = 'simulation';
+  const show = n => {
+    open = n;
+    for (const k of names) {
+      document.getElementById(k).hidden = k !== n;
+      tab(k).setAttribute('aria-selected', k === n);
+      tab(k).tabIndex = k === n ? 0 : -1;
+    }
+    APP.hide();
+    if (n !== 'simulation') APP.simulation.stop();
+    APP[n].draw();
+  };
+  names.forEach((n, i) => {
+    tab(n).onclick = () => { show(n); scrollTo(0, 0); };
+    tab(n).onkeydown = e => { if (e.key.startsWith('Arrow') && /Left|Right/.test(e.key)) { show(names[1 - i]); tab(names[1 - i]).focus(); } };
+  });
+  const key = document.getElementById('rkey');
+  [['h0', 'Under 100'], ['h1', '100–199'], ['h2', '200–299'], ['h3', '300–449'], ['h4', '450–599'], ['h5', '600 or more'], ['over', 'Silent, probably over the limit'], ['', 'Silent for another reason']].forEach(([c, t]) => {
+    const s = APP.h(key, 'span'), i = APP.h(s, 'i');
+    i.style.cssText = c ? `background:var(--${c})${c[0] === 'h' ? ';box-shadow:0 0 0 1px var(--ink)' : ''}` : 'border:2px solid var(--out);background:var(--land)';
+    s.append(t);
+  });
+  let width = 0;
+  new ResizeObserver(() => { const w = document.getElementById(open).clientWidth; if (w > 100 && w !== width) { width = w; APP[open].draw(); } }).observe(document.body);
+}
+</script></body></html>
