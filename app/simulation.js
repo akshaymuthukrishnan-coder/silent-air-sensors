@@ -56,7 +56,7 @@
     $('others').parentNode.hidden = $('osay').hidden = !R.m.length;
     $('osay').textContent = !$('others').checked ? '' : R.t === 'Winter smog'
       ? 'The US Embassy runs its own monitor in Delhi. Around noon, when up to 14 stations were silent, it reached about 1,000. Our line comes closer to it than the reported average does. The cheaper citizen sensor read much lower that day, so sensors like it cannot settle the question.'
-      : 'These monitors read lower than our line on this night. Each shows one spot, fireworks smoke differs from street to street, and cheap sensors can read low in very thick smoke. ' + (R.d === '2026-11-08'
+      : 'On average, these monitors read lower than our line during the silent hours. Each shows one spot, fireworks smoke differs from street to street, and cheap sensors can read low in very thick smoke. ' + (R.d === '2026-11-08'
         ? 'Readings that Delhi\'s pollution committee released later point the other way: at the 11 silent stations named in the news, they are even higher than our estimates.'
         : 'So they neither confirm our estimates nor rule them out.');
     $('hour').value = hour;

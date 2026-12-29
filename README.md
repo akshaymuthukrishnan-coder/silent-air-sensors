@@ -19,7 +19,7 @@
 
 Cities use the Air Quality Index to warn people about dangerous air. It averages whatever hours the sensors reported. But PM2.5 sensors are far more likely to stop reporting when pollution is extreme, so **the worst days can look cleaner than they were**.
 
-| 8.6× | 6.5× | 250 stations | 23 cities |
+| 8.6× | 6.5× | 247 stations | 23 cities |
 | :---: | :---: | :---: | :---: |
 | normal dropout rate when the rest of the city is above 600 µg/m³ | the same measure outside Delhi | government monitors | 2019 to 2026 |
 
@@ -43,7 +43,7 @@ flowchart LR
     D --> E[Show a likely range and trust label]
 ```
 
-If every sensor at a station stops, an outage is likely. If only the dust sensors stop and nearby readings were close to 999 µg/m³, the reading probably passed the limit.
+If every sensor at a station stops, an outage is likely. If only the PM2.5 sensor stops, the model judges from the readings around the gap how likely it is that the reading passed the 999 µg/m³ limit.
 
 ## Results so far
 
@@ -53,9 +53,9 @@ Average error in the 24-hour PM2.5 average (µg/m³), on days from 2024 to 2026 
 | --- | :---: | :---: |
 | Ignore the gap | 33.6 | 46.6 |
 | Draw a straight line | 22.0 | 30.7 |
-| **Our model** | **7.9** | **11.7** |
+| **Our model** | **8.3** | **13.1** |
 
-Estimates above the real 999 limit cannot be fully checked, because the national data leaves those readings out. Delhi's pollution committee released its own readings for Diwali night 2026, and the few reported in the news are higher than our estimates. All estimates are marked as estimates and do not replace the official AQI.
+Estimates above the real 999 limit cannot be fully checked, because the national data leaves those readings out. Delhi's pollution committee released its own readings for Diwali night 2026, and the few reported in the news are higher than our estimates. On Diwali nights, a few other monitors read lower than our estimates, and closer to the reported average. For ordinary gaps, a simple straight line does better than our model, most clearly on polluted days (error 2.0 against 4.9 at a limit of 400). All estimates are marked as estimates and do not replace the official AQI.
 
 ## Data sources
 
