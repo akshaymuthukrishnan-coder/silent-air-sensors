@@ -11,7 +11,7 @@
 ![JavaScript](https://img.shields.io/badge/JavaScript-F0C443)
 ![Status](https://img.shields.io/badge/status-under_development-orange)
 
-<a href="https://akshaymuthukrishnan-coder.github.io/silent-air-sensors/app/"><img src="simulation.png" alt="Simulation of Delhi on 18 November 2024, with silent stations marked on a map" width="850"></a>
+<a href="https://akshaymuthukrishnan-coder.github.io/silent-air-sensors/app/"><img src="simulation.png" alt="Simulation of Delhi on 18 November 2024, as a heat map of stations by hour, where silent sensors are white holes" width="850"></a>
 
 </div>
 
